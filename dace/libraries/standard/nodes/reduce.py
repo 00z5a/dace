@@ -351,6 +351,8 @@ class ExpandReduceOpenMP(pm.ExpandTransformation):
             warnings.warn(f'Reduction type not supported for "{node.wcr}"')
             return ExpandReducePure.expansion(node, state, sdfg)
         omptype, expr = ExpandReduceOpenMP._REDUCTION_TYPE_TO_OPENMP[redtype]
+        if omptype in ("max", "min") and output_data.dtype in (dtypes.float32, dtypes.float64):
+            omptype = f"nan_{omptype}"  # Declared in dace/math.h
 
         # Standardize axes
         axes = node.axes if node.axes is not None else list(range(input_dims))

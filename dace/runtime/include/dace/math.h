@@ -20,6 +20,9 @@
 // Math and python builtins
 using std::abs;
 
+// min/max propagate NaN from any argument, like numpy.minimum/maximum (``a != a`` is only true for NaN).
+// Use fmin/fmax to ignore NaN.
+
 // Ternary workarounds so that vector types work
 // template <typename T>
 // DACE_CONSTEXPR DACE_HDFI T min(const T& a, const T& b) {
@@ -38,7 +41,7 @@ DACE_CONSTEXPR DACE_HDFI T min(const T& val)
 template <typename T, typename... Ts>
 DACE_CONSTEXPR DACE_HDFI typename std::common_type<T, Ts...>::type min(const T& a, const Ts&... ts)
 {
-    return (a < min(ts...)) ? a : min(ts...);
+    return (a != a || a < min(ts...)) ? a : min(ts...);
 }
 
 template <typename T>
@@ -49,8 +52,14 @@ DACE_CONSTEXPR DACE_HDFI T max(const T& val)
 template <typename T, typename... Ts>
 DACE_CONSTEXPR DACE_HDFI typename std::common_type<T, Ts...>::type max(const T& a, const Ts&... ts)
 {
-    return (a > max(ts...)) ? a : max(ts...);
+    return (a != a || a > max(ts...)) ? a : max(ts...);
 }
+
+// OpenMP's built-in max/min reductions drop NaN
+#ifdef _OPENMP
+#pragma omp declare reduction(nan_max : float, double : omp_out = max(omp_out, omp_in)) initializer(omp_priv = omp_orig)
+#pragma omp declare reduction(nan_min : float, double : omp_out = min(omp_out, omp_in)) initializer(omp_priv = omp_orig)
+#endif
 
 // Implement to support a match with Fortran's intrinsic EXPONENT
 template<typename T, std::enable_if_t<std::is_floating_point<T>::value>* = nullptr>
@@ -140,7 +149,7 @@ static DACE_CONSTEXPR DACE_HDFI T ROUND(const T& value) {
 template <typename... Ts>
 DACE_CONSTEXPR DACE_HDFI dace::float16 min(const dace::float16& a, const dace::float16& b, const Ts&... c)
 {
-    return (a < b) ? min(a, c...) : min(b, c...);
+    return (a != a || a < b) ? min(a, c...) : min(b, c...);
 }
 template <typename T, typename... Ts>
 DACE_CONSTEXPR DACE_HDFI auto min(const dace::float16& a, const T& b, const Ts&... c)
@@ -148,7 +157,7 @@ DACE_CONSTEXPR DACE_HDFI auto min(const dace::float16& a, const T& b, const Ts&.
     if constexpr (std::is_floating_point<T>::value) {
         return min(T(a), b, c...);
     } else {
-        return dace::float16((a < dace::float16(b)) ? min(a, c...) : min(dace::float16(b), c...));
+        return dace::float16((a != a || a < dace::float16(b)) ? min(a, c...) : min(dace::float16(b), c...));
     }
 }
 template <typename T, typename... Ts>
@@ -157,13 +166,13 @@ DACE_CONSTEXPR DACE_HDFI auto min(const T& a, const dace::float16& b, const Ts&.
     if constexpr (std::is_floating_point<T>::value) {
         return min(a, T(b), c...);
     } else {
-        return dace::float16((dace::float16(a) < b) ? min(dace::float16(a), c...) : min(b, c...));
+        return dace::float16((a != a || dace::float16(a) < b) ? min(dace::float16(a), c...) : min(b, c...));
     }
 }
 template <typename... Ts>
 DACE_CONSTEXPR DACE_HDFI dace::float16 max(const dace::float16& a, const dace::float16& b, const Ts&... c)
 {
-    return (a > b) ? max(a, c...) : max(b, c...);
+    return (a != a || a > b) ? max(a, c...) : max(b, c...);
 }
 template <typename T, typename... Ts>
 DACE_CONSTEXPR DACE_HDFI auto max(const dace::float16& a, const T& b, const Ts&... c)
@@ -171,7 +180,7 @@ DACE_CONSTEXPR DACE_HDFI auto max(const dace::float16& a, const T& b, const Ts&.
     if constexpr (std::is_floating_point<T>::value) {
         return max(T(a), b, c...);
     } else {
-        return dace::float16((a > dace::float16(b)) ? max(a, c...) : max(dace::float16(b), c...));
+        return dace::float16((a != a || a > dace::float16(b)) ? max(a, c...) : max(dace::float16(b), c...));
     }
 }
 template <typename T, typename... Ts>
@@ -180,7 +189,7 @@ DACE_CONSTEXPR DACE_HDFI auto max(const T& a, const dace::float16& b, const Ts&.
     if constexpr (std::is_floating_point<T>::value) {
         return max(a, T(b), c...);
     } else {
-        return dace::float16((dace::float16(a) > b) ? max(dace::float16(a), c...) : max(b, c...));
+        return dace::float16((a != a || dace::float16(a) > b) ? max(dace::float16(a), c...) : max(b, c...));
     }
 }
 

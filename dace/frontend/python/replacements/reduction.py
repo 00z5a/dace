@@ -318,6 +318,10 @@ def _argminmax(
         external_edges=True,
     )
 
+    better = "x.val {} y.val".format("<" if func == "max" else ">")
+    if a_arr.dtype in (dtypes.float16, dtypes.float32, dtypes.float64):
+        better += " or (y.val != y.val and x.val == x.val)"  # As in NumPy, the first NaN wins
+
     nest.add_state().add_mapped_tasklet(
         name=f"_arg{func}_reduce_",
         map_ranges={"__i%d" % i: f"0:{n}" for i, n in enumerate(a_arr.shape)},
@@ -327,9 +331,7 @@ def _argminmax(
             "__out": Memlet.simple(
                 reduced_structs,
                 reduced_expr,
-                wcr_str=(
-                    "lambda x, y:_val_and_idx(val={}(x.val, y.val), idx=(y.idx if x.val {} y.val else x.idx))"
-                ).format(func, "<" if func == "max" else ">"),
+                wcr_str=f"lambda x, y:_val_and_idx(val={func}(x.val, y.val), idx=(y.idx if {better} else x.idx))",
             )
         },
         external_edges=True,

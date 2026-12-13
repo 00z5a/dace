@@ -266,8 +266,8 @@ namespace dace
         DACE_PRAGMA(omp declare reduction(+ : T : omp_out += omp_in) initializer(omp_priv = T(0.0f)))                        \
         DACE_PRAGMA(omp declare reduction(- : T : omp_out += omp_in) initializer(omp_priv = T(0.0f)))                        \
         DACE_PRAGMA(omp declare reduction(* : T : omp_out *= omp_in) initializer(omp_priv = T(1.0f)))                        \
-        DACE_PRAGMA(omp declare reduction(min : T : omp_out = (float)omp_in < (float)omp_out ? omp_in : omp_out) initializer(omp_priv = T(__builtin_huge_valf())))  \
-        DACE_PRAGMA(omp declare reduction(max : T : omp_out = (float)omp_in > (float)omp_out ? omp_in : omp_out) initializer(omp_priv = T(-__builtin_huge_valf()))) \
+        DACE_PRAGMA(omp declare reduction(min : T : omp_out = (float)omp_in != (float)omp_in || (float)omp_in < (float)omp_out ? omp_in : omp_out) initializer(omp_priv = T(__builtin_huge_valf())))  \
+        DACE_PRAGMA(omp declare reduction(max : T : omp_out = (float)omp_in != (float)omp_in || (float)omp_in > (float)omp_out ? omp_in : omp_out) initializer(omp_priv = T(-__builtin_huge_valf()))) \
         DACE_PRAGMA(omp declare reduction(&& : T : omp_out = T((float)((float)omp_out && (float)omp_in))) initializer(omp_priv = T(1.0f)))                           \
         DACE_PRAGMA(omp declare reduction(|| : T : omp_out = T((float)((float)omp_out || (float)omp_in))) initializer(omp_priv = T(0.0f)))
     DACE_LP_OMP_RED(half)
